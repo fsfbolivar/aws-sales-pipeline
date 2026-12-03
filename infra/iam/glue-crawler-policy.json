@@ -1,0 +1,50 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadLandingObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "arn:aws:s3:::__BUCKET__/landing/sales/*"
+    },
+    {
+      "Sid": "ListLandingPrefix",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::__BUCKET__",
+      "Condition": { "StringLike": { "s3:prefix": ["landing/sales/*", "landing/sales"] } }
+    },
+    {
+      "Sid": "GlueCatalogOnlyLandingDb",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetDatabase",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:CreateTable",
+        "glue:UpdateTable",
+        "glue:GetPartition",
+        "glue:GetPartitions",
+        "glue:BatchGetPartition",
+        "glue:CreatePartition",
+        "glue:BatchCreatePartition",
+        "glue:UpdatePartition"
+      ],
+      "Resource": [
+        "arn:aws:glue:us-east-1:__ACCOUNT_ID__:catalog",
+        "arn:aws:glue:us-east-1:__ACCOUNT_ID__:database/sales_landing",
+        "arn:aws:glue:us-east-1:__ACCOUNT_ID__:table/sales_landing/*"
+      ]
+    },
+    {
+      "Sid": "CrawlerLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:us-east-1:__ACCOUNT_ID__:log-group:/aws-glue/crawlers*"
+    }
+  ]
+}
