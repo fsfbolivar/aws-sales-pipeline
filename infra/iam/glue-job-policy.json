@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadInputAndScript",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": [
+        "arn:aws:s3:::__BUCKET__/landing/sales/*",
+        "arn:aws:s3:::__BUCKET__/scripts/*"
+      ]
+    },
+    {
+      "Sid": "WriteRaw",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::__BUCKET__/raw/sales_raw/*"
+    },
+    {
+      "Sid": "ListBucketScoped",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::__BUCKET__",
+      "Condition": { "StringLike": { "s3:prefix": ["landing/sales/*", "raw/sales_raw/*", "scripts/*", "landing/sales", "raw/sales_raw"] } }
+    },
+    {
+      "Sid": "BucketLocation",
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation"],
+      "Resource": "arn:aws:s3:::__BUCKET__"
+    },
+    {
+      "Sid": "JobLogs",
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
+      "Resource": "arn:aws:logs:us-east-1:__ACCOUNT_ID__:log-group:/aws-glue/jobs*"
+    }
+  ]
+}
