@@ -2,3 +2,7 @@ target/
 logs/
 .env
 *.pem
+.venv/
+dbt_packages/
+__pycache__/
+*.pyc
