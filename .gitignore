@@ -6,3 +6,4 @@ logs/
 dbt_packages/
 __pycache__/
 *.pyc
+.user.yml
