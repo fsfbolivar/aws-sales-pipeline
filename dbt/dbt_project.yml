@@ -1,0 +1,17 @@
+name: 'sales_aws'
+version: '1.0.0'
+config-version: 2
+profile: 'sales_aws'
+
+model-paths: ["models"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  sales_aws:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts

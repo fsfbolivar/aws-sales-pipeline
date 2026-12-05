@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: stg_sales
+    description: "Ventas limpias: product y status normalizados, total_amount calculado"
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null

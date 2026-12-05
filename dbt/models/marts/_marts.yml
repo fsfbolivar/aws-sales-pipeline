@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: sales_summary
+    description: "Resumen por producto de pedidos completados"
+    columns:
+      - name: product
+        data_tests:
+          - unique
+          - not_null

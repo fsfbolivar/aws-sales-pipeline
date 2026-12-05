@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: raw
+    database: awsdatacatalog
+    schema: sales_raw
+    description: "Capa raw en Parquet escrita por el Glue job"
+    tables:
+      - name: sales_raw
+        description: "Ventas diarias tal como llegan, con tipos explicitos y load_timestamp"
