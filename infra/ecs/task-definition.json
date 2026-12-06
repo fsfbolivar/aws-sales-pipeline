@@ -1,0 +1,29 @@
+{
+  "family": "sales-dbt",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "1024",
+  "runtimePlatform": { "operatingSystemFamily": "LINUX", "cpuArchitecture": "X86_64" },
+  "executionRoleArn": "arn:aws:iam::__ACCOUNT_ID__:role/sales-ecs-execution-role",
+  "taskRoleArn": "arn:aws:iam::__ACCOUNT_ID__:role/sales-dbt-task-role",
+  "containerDefinitions": [
+    {
+      "name": "dbt",
+      "image": "__ECR_URI__:latest",
+      "essential": true,
+      "environment": [
+        { "name": "BUCKET", "value": "__BUCKET__" },
+        { "name": "AWS_DEFAULT_REGION", "value": "us-east-1" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/sales-dbt",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "dbt"
+        }
+      }
+    }
+  ]
+}
