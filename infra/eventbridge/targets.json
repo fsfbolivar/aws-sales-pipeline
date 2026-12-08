@@ -1,0 +1,12 @@
+[{
+  "Id": "sales-pipeline",
+  "Arn": "__SM_ARN__",
+  "RoleArn": "arn:aws:iam::__ACCOUNT_ID__:role/sales-events-role",
+  "InputTransformer": {
+    "InputPathsMap": {
+      "bucket": "$.detail.bucket.name",
+      "key": "$.detail.object.key"
+    },
+    "InputTemplate": "{\"bucket\": <bucket>, \"key\": <key>}"
+  }
+}]
