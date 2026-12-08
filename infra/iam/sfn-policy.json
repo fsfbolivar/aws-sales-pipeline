@@ -1,0 +1,51 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeValidate",
+      "Effect": "Allow",
+      "Action": ["lambda:InvokeFunction"],
+      "Resource": "arn:aws:lambda:us-east-1:__ACCOUNT_ID__:function:sales-validate-file"
+    },
+    {
+      "Sid": "RunGlueJob",
+      "Effect": "Allow",
+      "Action": ["glue:StartJobRun", "glue:GetJobRun", "glue:GetJobRuns", "glue:BatchStopJobRun"],
+      "Resource": "arn:aws:glue:us-east-1:__ACCOUNT_ID__:job/sales-csv-to-parquet"
+    },
+    {
+      "Sid": "RunDbtTask",
+      "Effect": "Allow",
+      "Action": ["ecs:RunTask"],
+      "Resource": "arn:aws:ecs:us-east-1:__ACCOUNT_ID__:task-definition/sales-dbt:*"
+    },
+    {
+      "Sid": "ManageDbtTask",
+      "Effect": "Allow",
+      "Action": ["ecs:StopTask", "ecs:DescribeTasks"],
+      "Resource": "arn:aws:ecs:us-east-1:__ACCOUNT_ID__:task/sales-pipeline/*"
+    },
+    {
+      "Sid": "PassTaskRoles",
+      "Effect": "Allow",
+      "Action": ["iam:PassRole"],
+      "Resource": [
+        "arn:aws:iam::__ACCOUNT_ID__:role/sales-ecs-execution-role",
+        "arn:aws:iam::__ACCOUNT_ID__:role/sales-dbt-task-role"
+      ],
+      "Condition": { "StringEquals": { "iam:PassedToService": "ecs-tasks.amazonaws.com" } }
+    },
+    {
+      "Sid": "EcsSyncEvents",
+      "Effect": "Allow",
+      "Action": ["events:PutTargets", "events:PutRule", "events:DescribeRule"],
+      "Resource": "arn:aws:events:us-east-1:__ACCOUNT_ID__:rule/StepFunctionsGetEventsForECSTaskRule"
+    },
+    {
+      "Sid": "Notify",
+      "Effect": "Allow",
+      "Action": ["sns:Publish"],
+      "Resource": "arn:aws:sns:us-east-1:__ACCOUNT_ID__:sales-pipeline-alerts"
+    }
+  ]
+}

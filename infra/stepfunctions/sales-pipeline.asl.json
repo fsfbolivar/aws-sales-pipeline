@@ -1,0 +1,143 @@
+{
+  "Comment": "Pipeline de ventas: validar -> Glue -> dbt -> notificar",
+  "StartAt": "ValidateFile",
+  "States": {
+    "ValidateFile": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "__VALIDATE_FN_ARN__",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "ingestion_date.$": "$.Payload.ingestion_date"
+      },
+      "ResultPath": "$.file",
+      "TimeoutSeconds": 30,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "NotifyFailure"
+        }
+      ],
+      "Next": "RunGlueJob"
+    },
+    "RunGlueJob": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "sales-csv-to-parquet",
+        "Arguments": {
+          "--ingestion_date.$": "$.file.ingestion_date"
+        }
+      },
+      "ResultPath": null,
+      "TimeoutSeconds": 600,
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Glue.ConcurrentRunsExceededException"
+          ],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "NotifyFailure"
+        }
+      ],
+      "Next": "RunDbt"
+    },
+    "RunDbt": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::ecs:runTask.sync",
+      "Parameters": {
+        "LaunchType": "FARGATE",
+        "Cluster": "arn:aws:ecs:us-east-1:__ACCOUNT_ID__:cluster/sales-pipeline",
+        "TaskDefinition": "sales-dbt",
+        "NetworkConfiguration": {
+          "AwsvpcConfiguration": {
+            "Subnets": [
+              "__SUBNET_ID__"
+            ],
+            "SecurityGroups": [
+              "__SG_ID__"
+            ],
+            "AssignPublicIp": "ENABLED"
+          }
+        },
+        "Overrides": {
+          "ContainerOverrides": [
+            {
+              "Name": "dbt",
+              "Command": [
+                "build",
+                "--profiles-dir",
+                "."
+              ]
+            }
+          ]
+        }
+      },
+      "ResultPath": null,
+      "TimeoutSeconds": 900,
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "NotifyFailure"
+        }
+      ],
+      "Next": "NotifySuccess"
+    },
+    "NotifySuccess": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "__TOPIC_ARN__",
+        "Subject": "Pipeline sales OK",
+        "Message.$": "States.Format('Archivo {} procesado (ingestion_date {})', $.key, $.file.ingestion_date)"
+      },
+      "End": true
+    },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "__TOPIC_ARN__",
+        "Subject": "Pipeline sales FALLO",
+        "Message.$": "States.JsonToString($.error)"
+      },
+      "Next": "PipelineFailed"
+    },
+    "PipelineFailed": {
+      "Type": "Fail",
+      "Error": "PipelineFailed",
+      "Cause": "Revisa el correo de alerta y los logs de CloudWatch"
+    }
+  }
+}
