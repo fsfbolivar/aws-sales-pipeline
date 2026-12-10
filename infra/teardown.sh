@@ -167,7 +167,7 @@ run aws athena delete-work-group --work-group sales-dbt-wg --recursive-delete-op
 # 4. Datos: bucket S3 versionado (vaciar todas las versiones y luego borrar)
 # ---------------------------------------------------------------------------
 step "S3"
-if aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
+if aws s3api head-bucket --bucket "$BUCKET" >/dev/null 2>&1; then
   aws s3 ls "s3://${BUCKET}" --recursive --summarize 2>/dev/null | tail -n 2 | sed 's/^/  /'
   if [[ $DRY_RUN -eq 1 ]]; then
     echo "  [dry-run] vaciar versiones y delete markers de s3://${BUCKET} y borrar el bucket"

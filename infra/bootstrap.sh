@@ -123,7 +123,7 @@ run_athena_ddl() {
 # ---------------------------------------------------------------------------
 # 1. Bucket S3 y seguridad
 # ---------------------------------------------------------------------------
-aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null || \
+aws s3api head-bucket --bucket "$BUCKET" >/dev/null 2>&1 || \
   aws s3api create-bucket --bucket "$BUCKET" --region "$REGION"
 
 aws s3api put-public-access-block --bucket "$BUCKET" \
@@ -138,7 +138,7 @@ aws s3api put-bucket-encryption --bucket "$BUCKET" \
 render infra/s3/bucket-policy-tls.json > /tmp/bucket-policy.json
 aws s3api put-bucket-policy --bucket "$BUCKET" --policy file:///tmp/bucket-policy.json
 aws s3api put-bucket-lifecycle-configuration --bucket "$BUCKET" \
-  --lifecycle-configuration file://infra/s3/lifecycle.json
+  --lifecycle-configuration file://infra/s3/lifecycle.json >/dev/null
 
 # Eventos de S3 hacia EventBridge (la regla del bloque 7 escucha "Object Created").
 # Ojo: esta llamada REEMPLAZA toda la configuracion de notificaciones del bucket.
