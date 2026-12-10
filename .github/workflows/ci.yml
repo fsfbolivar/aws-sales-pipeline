@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell syntax
+        run: |
+          shopt -s nullglob
+          for f in infra/*.sh scripts/*.sh; do
+            echo "bash -n $f"
+            bash -n "$f"
+          done
+
+      - name: JSON validity
+        run: |
+          find infra -name '*.json' -print0 | xargs -0 -n1 python3 -m json.tool > /dev/null
+          echo "all JSON files valid"
+
+      - name: Python compiles
+        run: python3 -m py_compile src/glue/csv_to_parquet.py lambda/validate_file/handler.py
+
+      - name: No AWS access keys in repo
+        run: |
+          if grep -rIn --exclude-dir=.git --exclude-dir=.venv -E 'AKIA[0-9A-Z]{16}' . ; then
+            echo "Possible AWS access key found"; exit 1
+          fi
+          echo "no access keys found"
