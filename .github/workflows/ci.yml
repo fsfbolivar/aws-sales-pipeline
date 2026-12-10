@@ -40,3 +40,38 @@ jobs:
             echo "Possible AWS access key found"; exit 1
           fi
           echo "no access keys found"
+
+  dbt-build:
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: dbt-ci
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assume CI role via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::254700333796:role/sales-gha-ci-role
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dbt
+        run: pip install dbt-core==1.12.8 dbt-athena==1.11.3
+
+      - name: dbt build (isolated ci schema)
+        working-directory: dbt
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          export BUCKET="felix-sales-lake-${ACCOUNT_ID}-${AWS_REGION}"
+          dbt build --target ci --profiles-dir .
