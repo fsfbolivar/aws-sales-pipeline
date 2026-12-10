@@ -12,3 +12,14 @@ sales_aws:
       s3_data_naming: schema_table
       threads: 4
       num_retries: 3
+    ci:
+      type: athena
+      region_name: us-east-1
+      database: awsdatacatalog
+      schema: dbt_ci
+      work_group: sales-dbt-wg
+      s3_staging_dir: "s3://{{ env_var('BUCKET') }}/athena-results/dbt/ci/"
+      s3_data_dir: "s3://{{ env_var('BUCKET') }}/ci/"
+      s3_data_naming: schema_table
+      threads: 4
+      num_retries: 3
