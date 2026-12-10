@@ -1,0 +1,58 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dbt/**"
+      - "infra/ecs/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # necesario para pedir el token OIDC
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPO: sales-dbt
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assume AWS role via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::254700333796:role/sales-gha-deploy-role
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, push and register task definition
+        run: |
+          set -euo pipefail
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          ECR_URI="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPO}"
+          BUCKET="felix-sales-lake-${ACCOUNT_ID}-${AWS_REGION}"
+          IMAGE="${ECR_URI}:${GITHUB_SHA}"
+
+          docker build -t "$IMAGE" dbt/
+          docker push "$IMAGE"
+
+          sed -e "s#__ECR_URI__:latest#${IMAGE}#g" \
+              -e "s#__ACCOUNT_ID__#${ACCOUNT_ID}#g" \
+              -e "s#__BUCKET__#${BUCKET}#g" \
+              infra/ecs/task-definition.json > /tmp/td.json
+          python3 -m json.tool /tmp/td.json > /dev/null
+
+          aws ecs register-task-definition --cli-input-json file:///tmp/td.json \
+            --query 'taskDefinition.[family,revision,containerDefinitions[0].image]' --output text
